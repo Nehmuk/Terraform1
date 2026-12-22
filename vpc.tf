@@ -1,71 +1,22 @@
 # ------------------------------------------------------------
-# TERRAFORM AWS PROJECT
-# Region: Seoul (ap-northeast-2)
-# Availability Zone: ap-northeast-2a
-#
-# Resources:
-# VPC
-# Internet Gateway
-# Public and Private Subnets
-# NAT Gateway
-# Elastic IP
-# Public and Private Route Tables
-# Security Groups
-# Public and Private EC2 Instances
+# AWS TERRAFORM PROJECT
+# Region: Seoul
+# VPC, IGW, NAT, Subnets, Route Tables, EC2
 # ------------------------------------------------------------
 
 
-# ------------------------------------------------------------
 # 1. AWS PROVIDER
-# ------------------------------------------------------------
 
 provider "aws" {
   region = var.region
 }
 
 
-# ------------------------------------------------------------
-# 2. VARIABLES
-# ------------------------------------------------------------
-
-variable "region" {
-  description = "AWS Region"
-  type        = string
-  default     = "ap-northeast-2"
-}
-
-variable "az" {
-  description = "Availability Zone"
-  type        = string
-  default     = "ap-northeast-2a"
-}
-
-variable "key_name" {
-  description = "AWS key pair for public instance"
-  type        = string
-  default     = "my-public-key"
-}
-
-variable "private_key_name" {
-  description = "AWS key pair for private instance"
-  type        = string
-  default     = "my-private-key"
-}
-
-variable "my_ip" {
-  description = "Public IP allowed to SSH"
-  type        = string
-  default     = "0.0.0.0/0"
-}
-
-
-# ------------------------------------------------------------
-# 3. CREATE VPC
-# ------------------------------------------------------------
+# 2. CREATE VPC
 
 resource "aws_vpc" "lab_example" {
 
-  cidr_block = "10.0.0.0/16"
+  cidr_block = var.vpc_cidr
 
   instance_tenancy = "default"
 
@@ -78,9 +29,7 @@ resource "aws_vpc" "lab_example" {
 }
 
 
-# ------------------------------------------------------------
-# 4. CREATE INTERNET GATEWAY
-# ------------------------------------------------------------
+# 3. INTERNET GATEWAY
 
 resource "aws_internet_gateway" "igw" {
 
@@ -92,15 +41,13 @@ resource "aws_internet_gateway" "igw" {
 }
 
 
-# ------------------------------------------------------------
-# 5. CREATE PUBLIC SUBNET
-# ------------------------------------------------------------
+# 4. PUBLIC SUBNET
 
 resource "aws_subnet" "public" {
 
   vpc_id = aws_vpc.lab_example.id
 
-  cidr_block = "10.0.1.0/24"
+  cidr_block = var.public_subnet_cidr
 
   availability_zone = var.az
 
@@ -112,15 +59,13 @@ resource "aws_subnet" "public" {
 }
 
 
-# ------------------------------------------------------------
-# 6. CREATE PRIVATE SUBNET
-# ------------------------------------------------------------
+# 5. PRIVATE SUBNET
 
 resource "aws_subnet" "private" {
 
   vpc_id = aws_vpc.lab_example.id
 
-  cidr_block = "10.0.2.0/24"
+  cidr_block = var.private_subnet_cidr
 
   availability_zone = var.az
 
@@ -132,9 +77,7 @@ resource "aws_subnet" "private" {
 }
 
 
-# ------------------------------------------------------------
-# 7. CREATE ELASTIC IP
-# ------------------------------------------------------------
+# 6. ELASTIC IP FOR NAT GATEWAY
 
 resource "aws_eip" "nat_eip" {
 
@@ -146,9 +89,7 @@ resource "aws_eip" "nat_eip" {
 }
 
 
-# ------------------------------------------------------------
-# 8. CREATE NAT GATEWAY
-# ------------------------------------------------------------
+# 7. NAT GATEWAY
 
 resource "aws_nat_gateway" "nat" {
 
@@ -166,9 +107,7 @@ resource "aws_nat_gateway" "nat" {
 }
 
 
-# ------------------------------------------------------------
-# 9. CREATE PUBLIC ROUTE TABLE
-# ------------------------------------------------------------
+# 8. PUBLIC ROUTE TABLE
 
 resource "aws_route_table" "public_rt" {
 
@@ -186,9 +125,7 @@ resource "aws_route_table" "public_rt" {
 }
 
 
-# ------------------------------------------------------------
-# 10. CREATE PRIVATE ROUTE TABLE
-# ------------------------------------------------------------
+# 9. PRIVATE ROUTE TABLE
 
 resource "aws_route_table" "private_rt" {
 
@@ -206,9 +143,7 @@ resource "aws_route_table" "private_rt" {
 }
 
 
-# ------------------------------------------------------------
-# 11. PUBLIC ROUTE TABLE ASSOCIATION
-# ------------------------------------------------------------
+# 10. PUBLIC ROUTE TABLE ASSOCIATION
 
 resource "aws_route_table_association" "public_assoc" {
 
@@ -218,9 +153,7 @@ resource "aws_route_table_association" "public_assoc" {
 }
 
 
-# ------------------------------------------------------------
-# 12. PRIVATE ROUTE TABLE ASSOCIATION
-# ------------------------------------------------------------
+# 11. PRIVATE ROUTE TABLE ASSOCIATION
 
 resource "aws_route_table_association" "private_assoc" {
 
@@ -230,15 +163,13 @@ resource "aws_route_table_association" "private_assoc" {
 }
 
 
-# ------------------------------------------------------------
-# 13. PUBLIC SECURITY GROUP
-# ------------------------------------------------------------
+# 12. PUBLIC SECURITY GROUP
 
 resource "aws_security_group" "public_sg" {
 
   name = "neha-public-sg"
 
-  description = "Allow SSH to public instance"
+  description = "Allow SSH from my IP"
 
   vpc_id = aws_vpc.lab_example.id
 
@@ -270,9 +201,7 @@ resource "aws_security_group" "public_sg" {
 }
 
 
-# ------------------------------------------------------------
-# 14. PRIVATE SECURITY GROUP
-# ------------------------------------------------------------
+# 13. PRIVATE SECURITY GROUP
 
 resource "aws_security_group" "private_sg" {
 
@@ -283,7 +212,7 @@ resource "aws_security_group" "private_sg" {
   vpc_id = aws_vpc.lab_example.id
 
   ingress {
-    description = "SSH from bastion host"
+    description = "SSH from public instance"
 
     from_port = 22
 
@@ -312,9 +241,7 @@ resource "aws_security_group" "private_sg" {
 }
 
 
-# ------------------------------------------------------------
-# 15. UBUNTU 24.04 AMI
-# ------------------------------------------------------------
+# 14. UBUNTU 24.04 AMI
 
 data "aws_ami" "ubuntu" {
 
@@ -338,15 +265,13 @@ data "aws_ami" "ubuntu" {
 }
 
 
-# ------------------------------------------------------------
-# 16. CREATE PUBLIC EC2 INSTANCE
-# ------------------------------------------------------------
+# 15. PUBLIC EC2 INSTANCE
 
 resource "aws_instance" "public_instance" {
 
   ami = data.aws_ami.ubuntu.id
 
-  instance_type = "t3.micro"
+  instance_type = var.instance_type
 
   subnet_id = aws_subnet.public.id
 
@@ -364,15 +289,13 @@ resource "aws_instance" "public_instance" {
 }
 
 
-# ------------------------------------------------------------
-# 17. CREATE PRIVATE EC2 INSTANCE
-# ------------------------------------------------------------
+# 16. PRIVATE EC2 INSTANCE
 
 resource "aws_instance" "private_instance" {
 
   ami = data.aws_ami.ubuntu.id
 
-  instance_type = "t3.micro"
+  instance_type = var.instance_type
 
   subnet_id = aws_subnet.private.id
 
@@ -390,9 +313,7 @@ resource "aws_instance" "private_instance" {
 }
 
 
-# ------------------------------------------------------------
-# 18. OUTPUTS
-# ------------------------------------------------------------
+# 17. OUTPUTS
 
 output "vpc_id" {
   value = aws_vpc.lab_example.id
@@ -416,12 +337,4 @@ output "public_instance_ip" {
 
 output "private_instance_ip" {
   value = aws_instance.private_instance.private_ip
-}
-
-output "public_instance_id" {
-  value = aws_instance.public_instance.id
-}
-
-output "private_instance_id" {
-  value = aws_instance.private_instance.id
 }
