@@ -11,12 +11,12 @@ provider "aws" {
 # Change these values before running terraform apply
 variable "region" {
   description = "AWS region"
-  default     = "us-east-1" 
+  default     = "eu-north-1" 
 }
 
 variable "az" {
   description = "Availability Zone inside the region"
-  default     = "us-east-1a"
+  default     = "eu-north-1a"
 }
 
 variable "key_name" {
